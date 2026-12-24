@@ -1,8 +1,8 @@
 --[[
 why? because i want to visualize function outputs and make it compact and portable
 max amount of graphs you can have is 10, any more and they will simply not be created (unless you do some of your own tweaking)
-the graphs increase trianglecount by ALOT; it is recommended you have a trianglecount spoof just to be safe
-but close to no games have trianglecount detections you should be fine without a spoof
+if a value the designated function receives goes out of bounds the title will tell you the actual value then reset the range
+also the x-range means almost nothing it's a remnant of old code of which this was originally meant for
 ]]
 
 --[[
@@ -15,8 +15,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/FaithfulAC/universal-
 	-- optional parameters; if not included, will use default values
 	
 	forLoopInterval = 0.1,
-	delayBetweenEachFrame = 1e-3,
-	xRange = 50,
+	delayBetweenEachFrame = 0.05,
+	xRange = 10,
 	yRange = 5000,
 	intervalUntilDelay = 1,
 	numOfXLines = 10,
@@ -344,7 +344,7 @@ coroutine.wrap(function()
 
 			local textLabel = Instance.new("TextLabel", XLines)
 			textLabel.BackgroundTransparency = 1
-			textLabel.Text = (math.round((i - xRange/2)*1000))/1000
+			textLabel.Text = (math.round((i - xRange/2)*1e3))/1e3
 			textLabel.Size = UDim2.new(0, 20, 0, 20)
 			textLabel.Position = frame.Position + UDim2.fromOffset(-9, 10)
 			textLabel.TextXAlignment = Enum.TextXAlignment.Center
@@ -369,13 +369,14 @@ coroutine.wrap(function()
 
 			local textLabel = Instance.new("TextLabel", YLines)
 			textLabel.BackgroundTransparency = 1
-			textLabel.Text = -(math.round((i - yRange/2)*1000))/1000
+			textLabel.Text = -(math.round((i - yRange/2)*1e3))/1e3
 			textLabel.Size = UDim2.new(0, 20, 0, 20)
 			textLabel.Position = frame.Position + UDim2.fromOffset(13, -10)
 			textLabel.TextXAlignment = Enum.TextXAlignment.Left
 			textLabel.TextYAlignment = Enum.TextYAlignment.Center
 			textLabel.TextColor3 = Color3.new(0,0,0)
 			textLabel.TextStrokeTransparency = 1
+			textLabel.ZIndex = 100
 
 			if i == 0 then
 				textLabel.Position += UDim2.fromOffset(0, 7)
@@ -431,6 +432,7 @@ coroutine.wrap(function()
 
 			for valueInd, VALUE in VALUES do
 				--if VALUE ~= VALUE then continue end -- NaN
+				
 				VALUE = -VALUE
 
 				if (math.abs(VALUE) < 1e-9 or VALUE ~= VALUE) and VALUE ~= 0 and justInserted[#justInserted] ~= valueInd then
@@ -446,23 +448,31 @@ coroutine.wrap(function()
 				end
 
 				local frame = Instance.new("Frame", folder)
-				frame.Size = UDim2.fromOffset(2, 2)
+				frame.Size = UDim2.fromOffset(4, 4)
+				frame.BorderSizePixel = 0
 
-				-- (VALUE > maxY*1e9 or VALUE < -maxY*1e9) used to be a valid condition but values are more exact now and this falses for things like e^x for example
-				if VALUE == 1/0 or VALUE == -1/0 or (VALUE ~= VALUE and justInserted[#justInserted] == valueInd) then -- close to, or infinity (red line)
-					frame.Position = UDim2.new(i/xSize + 0.5, -3, 0, 0)
+				-- out of bounds checking
+				if VALUE == 1/0 or VALUE == -1/0 or (VALUE ~= VALUE and justInserted[#justInserted] == valueInd) or (VALUE > ySize or VALUE < -ySize) then
+					frame.Position = UDim2.new(i/xSize + 0.5, 0, 0, -2)
 					frame.Size = UDim2.new(0, 6, 1, 0)
 					frame.BackgroundColor3 = Color3.fromRGB(255,0,0)
 					frame.BorderSizePixel = 0
-					frame.Transparency = 0.5
-					hint.Text ..= " (VA/hole @ x = " .. i .. ")"
-				else -- default
-					frame.Position = UDim2.new(i/xSize + 0.5, -1, VALUE/ySize + 0.5, -1)
-					frame.BackgroundColor3 = Color3.fromRGB(0,0,0)
+					frame.BackgroundTransparency = 0.5
+					
+					local Title = Header.Text
+					Header.Text ..= " (OOB: " .. VALUE .. ")"
+					
+					task.wait(2)
+					Header.Text = Title
+					
+					return Cleanup(folder)
+				end
+				
+				frame.Position = UDim2.new(i/xSize + 0.5, -1, VALUE/ySize + 0.5, -1)
+				frame.BackgroundColor3 = Color3.fromRGB(150,150,150)
 
-					if frame.Position.Y.Scale > 1 or frame.Position.Y.Scale < 0 then
-						frame:Destroy()
-					end
+				if frame.Position.Y.Scale > 1 or frame.Position.Y.Scale < 0 then
+					frame:Destroy()
 				end
 			end
 
@@ -484,8 +494,8 @@ coroutine.wrap(function()
 		create(
 			__FUNCTION,
 			params.forLoopInterval or 0.1,
-			params.delayBetweenEachFrame or 1e-3,
-			params.xRange or 50,
+			params.delayBetweenEachFrame or 0.05,
+			params.xRange or 10,
 			params.yRange or math.round(__FUNCTION())*10,
 			params.intervalUntilDelay or 1,
 			params.numOfXLines or nil,
